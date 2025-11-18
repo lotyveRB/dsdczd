@@ -1,0 +1,231 @@
+--[[
+    ОДИН СКРИПТ ВИЗУАЛЬНОГО СПАВНЕРА ПЕТОВ
+    Работает на клиенте, создаёт своё GUI и "инвентарь".
+    В TextBox можно вводить:
+      - "Hippogriff"  (name)
+      - "gifthat_november_2024_hippogriff" (id)
+]]
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+---------------------------------------------------------------------
+-- БАЗА ПЕТОВ (добавляй сюда, как захочешь)
+---------------------------------------------------------------------
+
+local PetsDB = {
+    gifthat_november_2024_hippogriff = {
+        id = "gifthat_november_2024_hippogriff",
+        name = "Hippogriff",
+        image = "rbxassetid://7619882833546", -- поставь свой asset id, если другой
+        rarity = "legendary",
+        -- model = "GiftHatNov2024Hippogriff", -- если потом захочешь 3D
+    },
+
+    -- Примеры, можешь удалить/поменять
+    example_dragon = {
+        id = "example_dragon",
+        name = "Dragon",
+        image = "rbxassetid://0", -- заглушка
+        rarity = "ultra-rare",
+    },
+}
+
+---------------------------------------------------------------------
+-- СОЗДАНИЕ GUI ЧЕРЕЗ КОД
+---------------------------------------------------------------------
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "PetSpawnerGui"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Главное окно
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 350, 0, 260)
+mainFrame.Position = UDim2.new(0.5, -175, 0.5, -130)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+
+local uicorner = Instance.new("UICorner")
+uicorner.CornerRadius = UDim.new(0, 12)
+uicorner.Parent = mainFrame
+
+-- Заголовок
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Name = "Title"
+titleLabel.Size = UDim2.new(1, -10, 0, 30)
+titleLabel.Position = UDim2.new(0, 5, 0, 5)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = 18
+titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Text = "Pet Visual Spawner"
+titleLabel.Parent = mainFrame
+
+-- Поле ввода
+local petInput = Instance.new("TextBox")
+petInput.Name = "PetInput"
+petInput.Size = UDim2.new(0.6, -10, 0, 30)
+petInput.Position = UDim2.new(0, 5, 0, 40)
+petInput.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+petInput.BorderSizePixel = 0
+petInput.Font = Enum.Font.Gotham
+petInput.TextSize = 16
+petInput.PlaceholderText = "Hippogriff или gifthat_november_2024_hippogriff"
+petInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+petInput.PlaceholderColor3 = Color3.fromRGB(180, 180, 180)
+petInput.Parent = mainFrame
+
+local inputCorner = Instance.new("UICorner")
+inputCorner.CornerRadius = UDim.new(0, 8)
+inputCorner.Parent = petInput
+
+-- Кнопка Spawn
+local spawnButton = Instance.new("TextButton")
+spawnButton.Name = "SpawnButton"
+spawnButton.Size = UDim2.new(0.4, -10, 0, 30)
+spawnButton.Position = UDim2.new(0.6, 5, 0, 40)
+spawnButton.BackgroundColor3 = Color3.fromRGB(80, 170, 90)
+spawnButton.BorderSizePixel = 0
+spawnButton.Font = Enum.Font.GothamBold
+spawnButton.TextSize = 16
+spawnButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+spawnButton.Text = "Spawn"
+spawnButton.Parent = mainFrame
+
+local spawnCorner = Instance.new("UICorner")
+spawnCorner.CornerRadius = UDim.new(0, 8)
+spawnCorner.Parent = spawnButton
+
+-- Скроллинг-инвентарь
+local inventory = Instance.new("ScrollingFrame")
+inventory.Name = "Inventory"
+inventory.Size = UDim2.new(1, -10, 1, -80)
+inventory.Position = UDim2.new(0, 5, 0, 75)
+inventory.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+inventory.BorderSizePixel = 0
+inventory.ScrollBarThickness = 6
+inventory.CanvasSize = UDim2.new(0, 0, 0, 0)
+inventory.Parent = mainFrame
+
+local invCorner = Instance.new("UICorner")
+invCorner.CornerRadius = UDim.new(0, 10)
+invCorner.Parent = inventory
+
+local grid = Instance.new("UIGridLayout")
+grid.CellSize = UDim2.new(0, 100, 0, 100)
+grid.CellPadding = UDim2.new(0, 6, 0, 6)
+grid.SortOrder = Enum.SortOrder.LayoutOrder
+grid.Parent = inventory
+
+---------------------------------------------------------------------
+-- ШАБЛОН СЛОТА ПЕТА
+---------------------------------------------------------------------
+
+local slotTemplate = Instance.new("Frame")
+slotTemplate.Name = "PetSlotTemplate"
+slotTemplate.Size = UDim2.new(0, 100, 0, 100)
+slotTemplate.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+slotTemplate.BorderSizePixel = 0
+slotTemplate.Visible = false
+slotTemplate.Parent = inventory
+
+local slotCorner = Instance.new("UICorner")
+slotCorner.CornerRadius = UDim.new(0, 10)
+slotCorner.Parent = slotTemplate
+
+local icon = Instance.new("ImageLabel")
+icon.Name = "Icon"
+icon.Size = UDim2.new(1, -10, 1, -35)
+icon.Position = UDim2.new(0, 5, 0, 5)
+icon.BackgroundTransparency = 1
+icon.Image = ""
+icon.Parent = slotTemplate
+
+local petNameLabel = Instance.new("TextLabel")
+petNameLabel.Name = "PetName"
+petNameLabel.Size = UDim2.new(1, -10, 0, 20)
+petNameLabel.Position = UDim2.new(0, 5, 1, -25)
+petNameLabel.BackgroundTransparency = 1
+petNameLabel.Font = Enum.Font.GothamBold
+petNameLabel.TextSize = 14
+petNameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+petNameLabel.TextWrapped = true
+petNameLabel.Text = "PetName"
+petNameLabel.Parent = slotTemplate
+
+---------------------------------------------------------------------
+-- ЛОГИКА ПОИСКА И СПАВНА
+---------------------------------------------------------------------
+
+local function findPet(query)
+    if not query or query == "" then
+        return nil
+    end
+
+    query = query:lower():gsub("^%s+", ""):gsub("%s+$", "")
+
+    for id, data in pairs(PetsDB) do
+        local idLower = (id or ""):lower()
+        local nameLower = (data.name or ""):lower()
+
+        if idLower == query or nameLower == query then
+            return id, data
+        end
+    end
+
+    return nil
+end
+
+local function addToInventory(petId, petData)
+    local slot = slotTemplate:Clone()
+    slot.Name = petId
+    slot.Visible = true
+    slot.Parent = inventory
+
+    local nameLabel = slot:FindFirstChild("PetName")
+    if nameLabel then
+        nameLabel.Text = petData.name or petId
+    end
+
+    local iconLabel = slot:FindFirstChild("Icon")
+    if iconLabel and petData.image then
+        iconLabel.Image = petData.image
+    end
+
+    -- При желании можно подсветить по rarity
+    -- например, разный цвет рамки
+end
+
+local function spawnPet()
+    local query = petInput.Text
+
+    local petId, petData = findPet(query)
+    if not petData then
+        petInput.Text = ""
+        petInput.PlaceholderText = "Pet not found"
+        return
+    end
+
+    addToInventory(petId, petData)
+
+    petInput.Text = ""
+    petInput.PlaceholderText = "Введите имя или id пета"
+end
+
+---------------------------------------------------------------------
+-- СОБЫТИЯ
+---------------------------------------------------------------------
+
+spawnButton.MouseButton1Click:Connect(spawnPet)
+
+petInput.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        spawnPet()
+    end
+end)
